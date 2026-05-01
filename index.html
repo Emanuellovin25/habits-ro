@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sistemul de Operare al Performerilor</title>
+
+<!-- PWA Configuration -->
+<meta name="description" content="Sistemul de Operare pentru Performeri - Urmărește metrici, construiește serii, atinge obiective">
+<meta name="theme-color" content="#d4f03c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Performeri Top">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="shortcut icon" href="favicon.ico">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Archivo+Black&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    position: fixed;
+    overflow: hidden;
+  }
+
+  body {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overflow-y: auto;
+  }
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #16161a;
+    --border: #252529;
+    --accent: #d4f03c;
+    --accent-dim: #6b7520;
+    --text: #e8e8ea;
+    --text-dim: #6b6b72;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 20px 16px 100px;
+    margin: 0 auto;
+  }
+
+  /* ── MESAJ TOAST ── */
+  .message-toast {
+    position: fixed;
+    top: 60px;
+    right: 20px;
+    padding: 10px 16px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    z-index: 1000;
+    animation: fadeInOut 3s ease-in-out forwards;
+    opacity: 0;
+  }
+
+  .message-toast.target {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(212, 240, 60, 0.15);
+  }
+
+  @keyframes fadeInOut {
+    0% { opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* ── ANTET ── */
+  .header {
+    margin-bottom: 32px;
+    position: relative;
+  }
+  .title {
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+    font-family: 'Archivo Black', 'Syne', sans-serif;
+    padding-top: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .title .highlight { color: var(--accent); display: block; }
+  .title .subtitle { color: var(--text); display: block; margin-top: 2px; }
+
+  /* ── NAVIGARE SĂPTĂMÂNĂ ── */
+  .week-nav-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+  }
+
+  /* ── BUTON EDITARE ── */
+  .edit-button-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .edit-button-wrapper .btn {
+    padding: 16px 40px;
+    font-size: 18px;
+    font-weight: 900;
+    background: var(--accent);
+    color: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+  }
+  .edit-button-wrapper .btn:hover {
+    background: transparent;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+  .week-nav .btn {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+  .week-nav button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .week-nav button:hover { border-color: var(--accent); }
+  .week-range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+    min-width: 140px;
+    text-align: center;
+  }
+
+  /* ── GRILĂ ── */
+  .grid-wrapper {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .edit-btn-grid {
+    padding: 0 8px !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    background: var(--accent) !important;
+    color: var(--bg) !important;
+    border: 2px solid var(--accent) !important;
+    border-radius: 12px !important;
+    min-height: 85px !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+  }
+  .edit-btn-grid:hover {
+    background: transparent !important;
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+  }
+
+  .grid-header {
+    display: grid;
+    grid-template-columns: 240px repeat(7, minmax(60px, 100px));
+    gap: 4px;
+    margin-bottom: 4px;
+    align-items: center;
+  }
+  .day-header {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    min-height: 85px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .day-header.today { border-color: var(--accent); }
+  .day-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .day-header.today .day-name { color: var(--accent); }
+  .day-date {
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1;
+    font-family: 'Archivo Black', 'Syne', sans-serif;
+  }
+  .day-header.today .day-date { color: var(--accent); }
+
+  /* ── RÂNDURI ── */
+  .metric-row {
+    display: grid;
+    grid-template-columns: 240px repeat(7, minmax(60px, 100px));
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .metric-label {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    transition: all 0.2s;
+    min-height: 85px;
+  }
+  .metric-label.editable {
+    cursor: pointer;
+    border-color: rgba(212, 240, 60, 0.3);
+  }
+  .metric-label.editable:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .metric-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text);
+  }
+  .metric-target {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-dim);
+  }
+
+  .metric-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 85px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .metric-cell:hover { background: var(--surface2); }
+  .metric-cell.done { border-color: var(--accent); background: rgba(212, 240, 60, 0.05); }
+  .metric-cell.future { opacity: 0.3; cursor: default; }
+
+  /* Celule binare */
+  .metric-cell .checkbox {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--bg);
+    transition: all 0.15s;
+  }
+  .metric-cell.done .checkbox {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Celule numerice */
+  .metric-cell input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    width: 100%;
+    text-align: center;
+    outline: none;
+    cursor: pointer;
+  }
+  .metric-cell.done input { color: var(--accent); }
+  .metric-cell input::placeholder { color: var(--border); }
+  .metric-cell .target-hint {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  /* ── SUMAR ── */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .summary-val {
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 8px;
+    font-family: 'Archivo Black', 'Syne', sans-serif;
+  }
+  .summary-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── PROGRES ── */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .progress-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 50px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .progress-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .progress-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  /* ── SARCINI PRIORITARE ── */
+  .priority-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 20px;
+  }
+  .priority-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .priority-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .priority-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .task-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--bg);
+  }
+  .task-checkbox.done {
+    background: var(--accent);
+  }
+  .task-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Syne', sans-serif;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .task-input::placeholder {
+    color: var(--border);
+  }
+  .task-item.done .task-input {
+    text-decoration: line-through;
+    opacity: 0.4;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 500px;
+    padding: 24px;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; }
+  .modal-close {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .field-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 12px;
+    width: 100%;
+    font-size: 13px;
+    font-family: 'Syne', sans-serif;
+    outline: none;
+  }
+  .field-input:focus { border-color: var(--accent); }
+
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  @media (max-width: 768px) {
+    body { padding: 16px 8px 80px; }
+
+    .header { margin-bottom: 20px; }
+    .title { font-size: 28px; }
+
+    .week-nav-wrapper {
+      margin-bottom: 12px;
+    }
+
+    .grid-header {
+      grid-template-columns: 100px repeat(7, 1fr);
+    }
+
+    .edit-btn-grid {
+      font-size: 15px !important;
+      min-height: 70px !important;
+      padding: 0 8px !important;
+      gap: 5px !important;
+    }
+
+    .grid-header, .metric-row {
+      grid-template-columns: 100px repeat(7, 1fr);
+      gap: 2px;
+    }
+
+    .day-header { padding: 8px 4px; min-height: 70px; }
+    .day-name { font-size: 9px; }
+    .day-date { font-size: 32px; }
+
+    .metric-label { padding: 10px 12px; min-height: 70px; }
+    .metric-name { font-size: 11px; }
+    .metric-target { font-size: 9px; }
+
+    .metric-cell { min-height: 70px; }
+    .metric-cell .checkbox { width: 24px; height: 24px; }
+    .metric-cell input { font-size: 16px; }
+    .metric-cell .target-hint { font-size: 9px; }
+
+    .summary {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .summary-card { padding: 12px 8px; }
+    .summary-val { font-size: 24px; }
+    .summary-label { font-size: 8px; }
+
+    .progress-section, .priority-section {
+      padding: 16px 12px;
+    }
+    .section-title { font-size: 10px; margin-bottom: 12px; }
+
+    .progress-row {
+      grid-template-columns: 90px 1fr 36px;
+      gap: 8px;
+    }
+    .progress-label { font-size: 9px; }
+
+    .priority-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .priority-card { padding: 12px; }
+    .priority-card-title { font-size: 10px; margin-bottom: 10px; }
+    .task-item { gap: 8px; margin-bottom: 8px; }
+    .task-checkbox { width: 18px; height: 18px; font-size: 11px; }
+    .task-input { font-size: 12px; }
+
+    .week-nav { gap: 8px; margin-bottom: 16px; }
+    .week-nav button { width: 32px; height: 32px; font-size: 14px; }
+    .week-label { font-size: 11px; min-width: 110px; }
+
+    .btn { font-size: 11px; padding: 6px 12px; }
+    .header-actions { gap: 6px; }
+
+    .edit-banner { padding: 10px 12px; font-size: 11px; }
+
+    .score-card { padding: 16px; }
+    .score-label { font-size: 9px; }
+    .score-big { font-size: 48px; }
+    .score-forecast { font-size: 12px; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 12px 6px 80px; }
+
+    .title { font-size: 24px; }
+
+    .week-nav-wrapper {
+      margin-bottom: 10px;
+    }
+
+    .grid-header {
+      grid-template-columns: 80px repeat(7, 1fr);
+    }
+
+    .edit-btn-grid {
+      font-size: 13px !important;
+      min-height: 60px !important;
+      padding: 0 6px !important;
+      gap: 4px !important;
+    }
+
+    .grid-header, .metric-row {
+      grid-template-columns: 80px repeat(7, 1fr);
+      gap: 2px;
+    }
+
+    .day-header { padding: 6px 3px; min-height: 60px; }
+    .day-name { font-size: 8px; }
+    .day-date { font-size: 26px; }
+
+    .metric-label { padding: 8px 10px; min-height: 60px; }
+    .metric-name { font-size: 10px; }
+    .metric-target { font-size: 8px; }
+
+    .metric-cell { min-height: 60px; }
+    .metric-cell .checkbox { width: 20px; height: 20px; font-size: 13px; }
+    .metric-cell input { font-size: 14px; }
+    .metric-cell .target-hint { font-size: 8px; bottom: 4px; right: 6px; }
+
+    .summary-val { font-size: 20px; }
+    .summary-label { font-size: 7px; }
+
+    .week-label { font-size: 10px; min-width: 100px; }
+  }
+
+  /* ── CLOPOTEL NOTIFICARI ── */
+  .notif-bell-wrapper {
+    position: relative;
+  }
+  .notif-bell-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .notif-bell-btn:hover { border-color: var(--accent); }
+  .notif-bell-btn.active { border-color: var(--accent); background: rgba(212,240,60,0.08); }
+
+  .notif-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 260px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .notif-dropdown.open { display: block; }
+  .notif-dropdown-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .notif-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .notif-row-label {
+    font-size: 12px;
+    font-weight: 700;
+    flex: 1;
+    color: var(--text);
+  }
+  .notif-time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .notif-time-input {
+    width: 38px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 3px 4px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    outline: none;
+  }
+  .notif-time-input:focus { border-color: var(--accent); }
+  .notif-toggle {
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .notif-toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    top: 3px;
+    transition: left 0.2s;
+  }
+  .notif-toggle.on { background: var(--accent); }
+  .notif-toggle.on::after { left: 19px; }
+  .notif-toggle.off { background: var(--border); }
+  .notif-toggle.off::after { left: 3px; }
+  .notif-blocked-msg {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+</style>
+</head>
+<body>
+
+<div id="message-toast" class="message-toast" style="display:none;"></div>
+
+<div>
+  <!-- Antet -->
+  <div class="header">
+    <div class="title">
+      <span class="highlight">Performer de Top</span>
+      <span class="subtitle">Sistem de Operare</span>
+    </div>
+  </div>
+
+  <!-- Banner Mod Editare -->
+  <div id="edit-banner" style="display:none;background:rgba(212,240,60,0.08);border:1px solid rgba(212,240,60,0.2);border-radius:10px;padding:12px 16px;margin-bottom:16px;text-align:center">
+    <div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px">Mod Editare Activ — Apasă orice metric pentru a-l edita sau șterge</div>
+    <button class="btn" onclick="addMetric()" style="border-color:var(--accent);color:var(--accent)">+ Adaugă Metric Nou</button>
+  </div>
+
+  <!-- Navigare Săptămână -->
+  <div class="week-nav-wrapper" style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">‹</button>
+      <span class="week-range" id="week-range">—</span>
+      <button onclick="changeWeek(1)">›</button>
+    </div>
+    <div class="notif-bell-wrapper" id="notif-bell-wrapper">
+      <button class="notif-bell-btn" id="notif-bell-btn" onclick="toggleBellDropdown()" title="NOTIFICĂRI">🔔</button>
+      <div class="notif-dropdown" id="notif-dropdown">
+        <div class="notif-dropdown-title">NOTIFICĂRI</div>
+        <div id="notif-dropdown-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Antet Grilă -->
+  <div class="grid-header" id="grid-header">
+    <button class="btn edit-btn-grid" id="edit-btn" onclick="toggleEditMode()">Edit</button>
+    <!-- Zilele sunt inserate de render() -->
+  </div>
+
+  <!-- Container Metrici -->
+  <div id="metrics-container"></div>
+
+  <!-- Sumar -->
+  <div class="summary">
+    <div class="summary-card">
+      <span class="summary-val" id="s-day">0%</span>
+      <span class="summary-label">Zi</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-val" id="s-week">0%</span>
+      <span class="summary-label">Săptămână</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-val" id="s-month">0%</span>
+      <span class="summary-label">Lună</span>
+    </div>
+  </div>
+
+  <!-- Progres Săptămânal -->
+  <div class="progress-section">
+    <div class="section-title">PROGRES SĂPTĂMÂNAL</div>
+    <div id="progress-container"></div>
+  </div>
+
+  <!-- Sarcini Prioritare -->
+  <div class="priority-section">
+    <div class="section-title">TOP 3 SARCINI PRIORITARE PENTRU:</div>
+    <div class="priority-grid">
+      <div class="priority-card">
+        <div class="priority-card-title">Azi</div>
+        <div id="tasks-today"></div>
+      </div>
+      <div class="priority-card">
+        <div class="priority-card-title">Mâine</div>
+        <div id="tasks-tomorrow"></div>
+      </div>
+      <div class="priority-card">
+        <div class="priority-card-title">Poimâine</div>
+        <div id="tasks-after"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Setări -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Setări</span>
+      <button class="modal-close" onclick="toggleSettings()">✕</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Metrici</label>
+      <div id="metrics-list"></div>
+      <button class="btn" onclick="addMetric()" style="width:100%;margin-top:12px;border-color:var(--accent);color:var(--accent)">+ Adaugă Metric</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Date</label>
+      <button class="btn" onclick="resetAll()" style="width:100%;border-color:#f03c6e;color:#f03c6e">🗑 Resetează Toate Datele</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editare Metric -->
+<div class="modal-overlay" id="edit-metric-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="edit-modal-title">Editează Obicei</span>
+      <button class="modal-close" onclick="closeEditMetricModal()">✕</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Numele Obiceiului</label>
+      <input class="field-input" id="edit-name" type="text" placeholder="ex. Beau apă">
+    </div>
+
+    <div class="field" id="daily-field" style="display:none">
+      <label class="field-label">Obiectiv Zilnic</label>
+      <input class="field-input" id="edit-daily" type="number" min="0" placeholder="0">
+      <div style="font-size:10px;color:var(--text-dim);margin-top:4px">Obiectivul zilnic complet. Celula devine verde când atingi acest număr.</div>
+    </div>
+
+    <div class="field" id="minimum-field" style="display:none">
+      <label class="field-label">Minim Zilnic</label>
+      <input class="field-input" id="edit-minimum" type="number" min="0" placeholder="0">
+      <div style="font-size:10px;color:var(--text-dim);margin-top:4px">Pragul minim pentru a conta ca progres.</div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Tip</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn" id="type-binary" onclick="selectType('binary')" style="border-color:var(--accent);color:var(--accent)">☑ Bifă</button>
+        <button class="btn" id="type-numeric" onclick="selectType('numeric')">🔢 Număr</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+      <button class="btn" onclick="closeEditMetricModal()">Anulează</button>
+      <button class="btn" onclick="saveMetricEdit()" style="border-color:var(--accent);color:var(--accent)">Salvează</button>
+    </div>
+
+    <button class="btn" id="delete-metric-btn" onclick="showDeleteConfirmation()" style="width:100%;margin-top:12px;border-color:#f03c6e;color:#f03c6e">🗑 Șterge Obicei</button>
+  </div>
+</div>
+
+<!-- Modal Confirmare Ștergere -->
+<div class="modal-overlay" id="delete-confirmation-modal" style="display:none">
+  <div class="modal" style="max-width:400px">
+    <div style="text-align:center;padding:24px 16px">
+      <div style="font-size:18px;font-weight:700;margin-bottom:8px;color:var(--text)">Ștergi Metricul?</div>
+      <div style="font-size:13px;color:var(--text-dim);margin-bottom:24px">Această acțiune nu poate fi anulată.</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <button class="btn" onclick="confirmDeleteMetric()" style="border-color:#f03c6e;color:#f03c6e;font-weight:700">Șterge</button>
+        <button class="btn" onclick="closeDeleteConfirmation()" style="border-color:var(--accent);color:var(--accent);background:var(--accent);color:var(--bg);font-weight:700">Păstrează</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+const DEFAULT_METRICS = [
+  { id: 'water', name: 'Bea 2L apă', target: '—', type: 'binary', minimum: 0, daily: 0 },
+  { id: 'workout', name: 'Antrenament', target: '—', type: 'binary', minimum: 0, daily: 0 },
+  { id: 'sleep', name: 'Somn înainte de 23:00', target: '—', type: 'binary', minimum: 0, daily: 0 },
+];
+
+let metrics = JSON.parse(localStorage.getItem('daily-os-metrics') || 'null') || DEFAULT_METRICS;
+let data = JSON.parse(localStorage.getItem('daily-os-data') || '{}');
+let tasks = JSON.parse(localStorage.getItem('daily-os-tasks') || '{}');
+let weekOffset = 0;
+let editMode = false;
+let editingMetricIndex = null;
+let currentHabitType = 'binary';
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function tomorrow() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function dayAfter() {
+  const d = new Date();
+  d.setDate(d.getDate() + 2);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fmt(d) { return d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }); }
+
+function save() {
+  localStorage.setItem('daily-os-metrics', JSON.stringify(metrics));
+  localStorage.setItem('daily-os-data', JSON.stringify(data));
+  localStorage.setItem('daily-os-tasks', JSON.stringify(tasks));
+}
+
+function getVal(date, id) { return data[`${date}:${id}`] || ''; }
+function setVal(date, id, val) { data[`${date}:${id}`] = val; save(); }
+
+// ── SISTEM MESAJE ──
+const checkMessage = "Am reușit azi!";
+const minimumMessage = "Sunt angajat.";
+const allInMessage = "Am dat totul!";
+
+function showMessage(text) {
+  const toast = document.getElementById('message-toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.className = 'message-toast target';
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 3000);
+}
+
+function checkAndShowMessage(metricId, newValue, oldValue, metric) {
+  if (metric.type === 'binary') {
+    if (oldValue !== '1' && newValue === '1') {
+      showMessage(checkMessage);
+    }
+  } else if (metric.type === 'numeric') {
+    const oldNum = parseFloat(oldValue) || 0;
+    const newNum = parseFloat(newValue) || 0;
+
+    if (metric.daily > 0 && oldNum < metric.daily && newNum >= metric.daily) {
+      showMessage(allInMessage);
+    }
+    else if (metric.minimum > 0 && oldNum < metric.minimum && newNum >= metric.minimum) {
+      showMessage(minimumMessage);
+    }
+  }
+}
+// ── SFÂRȘIT SISTEM MESAJE ──
+
+function getWeekDates(offset) {
+  const now = new Date();
+  const day = now.getDay();
+  const sunday = new Date(now);
+  sunday.setDate(now.getDate() - day + offset * 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    return dateStr(d);
+  });
+}
+
+function todayIndex(days) {
+  const t = new Date();
+  const ts = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  return days.indexOf(ts);
+}
+
+function render() {
+  const activeElement = document.activeElement;
+  const activeId = activeElement?.dataset?.cellId;
+  const activeValue = activeElement?.value;
+  const selectionStart = activeElement?.selectionStart;
+  const selectionEnd = activeElement?.selectionEnd;
+
+  const week = getWeekDates(weekOffset);
+  const tIdx = todayIndex(week);
+
+  // Intervalul săptămânii
+  const start = new Date(week[0] + 'T00:00');
+  const end = new Date(week[6] + 'T00:00');
+  document.getElementById('week-range').textContent =
+    `${start.getDate()} ${start.toLocaleDateString('ro-RO', { month: 'short' })} - ${end.getDate()} ${end.toLocaleDateString('ro-RO', { month: 'short' })}`;
+
+  // Antet grilă (buton editare + 7 zile)
+  const gh = document.getElementById('grid-header');
+  const editBtn = gh.querySelector('#edit-btn');
+  gh.innerHTML = '';
+  gh.appendChild(editBtn);
+
+  const dayNames = ['DUM', 'LUN', 'MAR', 'MIE', 'JOI', 'VIN', 'SÂM'];
+  week.forEach((d, i) => {
+    const dd = new Date(d + 'T00:00');
+    const dayName = dayNames[dd.getDay()];
+    const el = document.createElement('div');
+    el.className = 'day-header' + (i === tIdx ? ' today' : '');
+    el.innerHTML = `<div class="day-name">${dayName}</div><div class="day-date">${dd.getDate()}</div>`;
+    gh.appendChild(el);
+  });
+
+  // Rânduri metrici (etichetă + 7 celule)
+  const mc = document.getElementById('metrics-container');
+  mc.innerHTML = '';
+  metrics.forEach((m, idx) => {
+    const row = document.createElement('div');
+    row.className = 'metric-row';
+
+    // Etichetă
+    const label = document.createElement('div');
+    label.className = 'metric-label' + (editMode ? ' editable' : '');
+    label.innerHTML = `<div class="metric-name">${m.name}</div><div class="metric-target">${m.target}</div>`;
+    if (editMode) {
+      label.onclick = () => openEditMetricModal(idx);
+    }
+    row.appendChild(label);
+
+    // Celule
+    week.forEach((d, di) => {
+      const v = getVal(d, m.id);
+      const isFuture = weekOffset === 0 && tIdx >= 0 && di > tIdx;
+      const isFutureWeek = weekOffset > 0;
+      const isPastWeek = weekOffset < 0;
+      const isOlderThanYesterday = weekOffset === 0 && tIdx >= 0 && di < tIdx - 1;
+      const isBlocked = isFuture || isFutureWeek || isPastWeek || isOlderThanYesterday;
+      const cell = document.createElement('div');
+
+      if (m.type === 'binary') {
+        const done = v === '1';
+        cell.className = 'metric-cell' + (done ? ' done' : '') + (isBlocked ? ' future' : '');
+        cell.innerHTML = `<div class="checkbox">${done ? '✓' : ''}</div>`;
+        if (!isBlocked && !editMode) {
+          cell.onclick = () => {
+            const oldValue = done ? '1' : '';
+            const newValue = done ? '' : '1';
+            setVal(d, m.id, newValue);
+            checkAndShowMessage(m.id, newValue, oldValue, m);
+            render();
+          };
+        }
+      } else {
+        const numValue = parseFloat(v) || 0;
+        const isDone = v !== '' && !isNaN(v) && (
+          (m.minimum > 0 && numValue >= m.minimum) ||
+          (m.daily > 0 && numValue >= m.daily)
+        );
+        cell.className = 'metric-cell' + (isDone ? ' done' : '') + (isBlocked ? ' future' : '');
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = 0;
+        inp.placeholder = '—';
+        inp.value = v;
+        inp.readOnly = isBlocked || editMode;
+
+        const cellId = `${d}_${m.id}`;
+        inp.dataset.cellId = cellId;
+
+        inp.oninput = () => {
+          const oldValue = v;
+          const newValue = inp.value;
+          setVal(d, m.id, newValue);
+          checkAndShowMessage(m.id, newValue, oldValue, m);
+          render();
+        };
+        cell.appendChild(inp);
+        if (m.minimum > 0) {
+          const hint = document.createElement('div');
+          hint.className = 'target-hint';
+          hint.textContent = `/${m.minimum}`;
+          cell.appendChild(hint);
+        }
+      }
+      row.appendChild(cell);
+    });
+
+    mc.appendChild(row);
+  });
+
+  renderSummary(week, tIdx);
+  renderProgress(week);
+  renderTasks();
+
+  // Restabilire focus după render
+  if (activeId) {
+    const elementToFocus = document.querySelector(`[data-cell-id="${activeId}"]`);
+    if (elementToFocus) {
+      elementToFocus.focus();
+      if (selectionStart !== null && selectionEnd !== null) {
+        elementToFocus.setSelectionRange(selectionStart, selectionEnd);
+      }
+    }
+  }
+}
+
+function renderSummary(week, tIdx) {
+  // Procentaj Zi
+  let dayScore = 0, dayMax = 0;
+  if (tIdx >= 0) {
+    metrics.forEach(m => {
+      const v = getVal(week[tIdx], m.id);
+      if (m.type === 'binary') {
+        dayMax += 1;
+        if (v === '1') dayScore += 1;
+      } else if (m.daily > 0) {
+        dayMax += 1;
+        const val = parseFloat(v) || 0;
+        dayScore += Math.min(val / m.daily, 1);
+      } else {
+        dayMax += 1;
+        if (v !== '') dayScore += 1;
+      }
+    });
+  }
+  const dayPct = dayMax > 0 ? Math.round((dayScore / dayMax) * 100) : 0;
+
+  // Procentaj Săptămână
+  let weekScore = 0, weekMax = 0;
+  week.forEach(d => {
+    metrics.forEach(m => {
+      const v = getVal(d, m.id);
+      if (m.type === 'binary') {
+        weekMax += 1;
+        if (v === '1') weekScore += 1;
+      } else if (m.daily > 0) {
+        weekMax += 1;
+        const val = parseFloat(v) || 0;
+        weekScore += Math.min(val / m.daily, 1);
+      } else {
+        weekMax += 1;
+        if (v !== '') weekScore += 1;
+      }
+    });
+  });
+  const weekPct = weekMax > 0 ? Math.round((weekScore / weekMax) * 100) : 0;
+
+  // Procentaj Lună (ultimele 30 de zile)
+  let monthScore = 0, monthMax = 0;
+  const now = new Date();
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const ds = dateStr(d);
+    metrics.forEach(m => {
+      const v = getVal(ds, m.id);
+      if (m.type === 'binary') {
+        monthMax += 1;
+        if (v === '1') monthScore += 1;
+      } else if (m.daily > 0) {
+        monthMax += 1;
+        const val = parseFloat(v) || 0;
+        monthScore += Math.min(val / m.daily, 1);
+      } else {
+        monthMax += 1;
+        if (v !== '') monthScore += 1;
+      }
+    });
+  }
+  const monthPct = monthMax > 0 ? Math.round((monthScore / monthMax) * 100) : 0;
+
+  document.getElementById('s-day').textContent = dayPct + '%';
+  document.getElementById('s-week').textContent = weekPct + '%';
+  document.getElementById('s-month').textContent = monthPct + '%';
+}
+
+function renderProgress(week) {
+  const pc = document.getElementById('progress-container');
+  pc.innerHTML = metrics.map(m => {
+    let score = 0, max = 0;
+    week.forEach(d => {
+      const v = getVal(d, m.id);
+      if (m.type === 'binary') {
+        max += 1;
+        if (v === '1') score += 1;
+      } else if (m.daily > 0) {
+        max += 1;
+        const val = parseFloat(v) || 0;
+        score += Math.min(val / m.daily, 1);
+      } else {
+        max += 1;
+        if (v !== '') score += 1;
+      }
+    });
+    const pct = max > 0 ? Math.round((score / max) * 100) : 0;
+    return `
+      <div class="progress-row">
+        <div class="progress-label">${m.name}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-pct">${pct}%</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTasks() {
+  const dates = [
+    { key: today(), container: 'tasks-today' },
+    { key: tomorrow(), container: 'tasks-tomorrow' },
+    { key: dayAfter(), container: 'tasks-after' }
+  ];
+
+  dates.forEach(({ key, container }) => {
+    if (!tasks[key]) {
+      tasks[key] = [
+        { id: uid(), text: '', done: false },
+        { id: uid(), text: '', done: false },
+        { id: uid(), text: '', done: false }
+      ];
+    }
+
+    const cont = document.getElementById(container);
+    cont.innerHTML = tasks[key].map((task, idx) => `
+      <div class="task-item${task.done ? ' done' : ''}">
+        <div class="task-checkbox${task.done ? ' done' : ''}" onclick="toggleTask('${key}', ${idx})">
+          ${task.done ? '✓' : ''}
+        </div>
+        <input
+          class="task-input"
+          type="text"
+          placeholder="Adaugă sarcina ${idx + 1}..."
+          value="${task.text}"
+          onchange="updateTaskText('${key}', ${idx}, this.value)"
+          maxlength="100"
+        >
+      </div>
+    `).join('');
+  });
+}
+
+function toggleTask(dateKey, idx) {
+  tasks[dateKey][idx].done = !tasks[dateKey][idx].done;
+  save();
+  renderTasks();
+}
+
+function updateTaskText(dateKey, idx, text) {
+  tasks[dateKey][idx].text = text;
+  save();
+}
+
+function changeWeek(dir) {
+  weekOffset += dir;
+  render();
+}
+
+function toggleEditMode() {
+  editMode = !editMode;
+  const btn = document.getElementById('edit-btn');
+  const banner = document.getElementById('edit-banner');
+
+  if (editMode) {
+    btn.textContent = '✓ Gata';
+    btn.style.background = 'transparent';
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.color = 'var(--accent)';
+    banner.style.display = 'block';
+  } else {
+    btn.textContent = 'Edit';
+    btn.style.background = 'var(--accent)';
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.color = 'var(--bg)';
+    banner.style.display = 'none';
+  }
+
+  render();
+}
+
+function openEditMetricModal(idx) {
+  if (!editMode) return;
+
+  editingMetricIndex = idx;
+  const m = metrics[idx];
+
+  document.getElementById('edit-modal-title').textContent = 'Editează Obicei';
+  document.getElementById('edit-name').value = m.name;
+  document.getElementById('edit-minimum').value = m.minimum || 0;
+  document.getElementById('edit-daily').value = m.daily || 0;
+
+  selectType(m.type);
+
+  document.getElementById('delete-metric-btn').style.display = 'block';
+  document.getElementById('edit-metric-modal').classList.add('show');
+}
+
+function closeEditMetricModal() {
+  document.getElementById('edit-metric-modal').classList.remove('show');
+  editingMetricIndex = null;
+}
+
+function selectType(type) {
+  currentHabitType = type;
+  const binBtn = document.getElementById('type-binary');
+  const numBtn = document.getElementById('type-numeric');
+  const minimumField = document.getElementById('minimum-field');
+  const dailyField = document.getElementById('daily-field');
+
+  if (type === 'binary') {
+    binBtn.style.borderColor = 'var(--accent)';
+    binBtn.style.color = 'var(--accent)';
+    numBtn.style.borderColor = 'var(--border)';
+    numBtn.style.color = 'var(--text)';
+    minimumField.style.display = 'none';
+    dailyField.style.display = 'none';
+  } else {
+    binBtn.style.borderColor = 'var(--border)';
+    binBtn.style.color = 'var(--text)';
+    numBtn.style.borderColor = 'var(--accent)';
+    numBtn.style.color = 'var(--accent)';
+    minimumField.style.display = 'block';
+    dailyField.style.display = 'block';
+  }
+}
+
+function saveMetricEdit() {
+  const name = document.getElementById('edit-name').value.trim();
+  if (!name) {
+    alert('Te rog introdu un nume pentru obicei');
+    return;
+  }
+
+  const type = currentHabitType;
+  const minimum = type === 'numeric' ? parseFloat(document.getElementById('edit-minimum').value) || 0 : 0;
+  const daily = type === 'numeric' ? parseFloat(document.getElementById('edit-daily').value) || 0 : 0;
+
+  const target = type === 'binary' ? '—' : (daily > 0 ? `/${daily}` : '—');
+
+  if (editingMetricIndex !== null) {
+    // Editare existentă
+    metrics[editingMetricIndex] = {
+      ...metrics[editingMetricIndex],
+      name,
+      target,
+      type,
+      minimum,
+      daily
+    };
+  } else {
+    // Adăugare nouă
+    metrics.push({
+      id: uid(),
+      name,
+      target,
+      type,
+      minimum,
+      daily
+    });
+  }
+
+  save();
+  closeEditMetricModal();
+  render();
+}
+
+function showDeleteConfirmation() {
+  document.getElementById('delete-confirmation-modal').style.display = 'flex';
+}
+
+function closeDeleteConfirmation() {
+  document.getElementById('delete-confirmation-modal').style.display = 'none';
+}
+
+function confirmDeleteMetric() {
+  if (editingMetricIndex === null || editingMetricIndex === undefined) {
+    alert('Eroare: Niciun metric selectat');
+    closeDeleteConfirmation();
+    return;
+  }
+
+  if (editingMetricIndex < 0 || editingMetricIndex >= metrics.length) {
+    alert('Eroare: Metric invalid');
+    closeDeleteConfirmation();
+    return;
+  }
+
+  const metricToDelete = metrics[editingMetricIndex];
+  const metricId = metricToDelete.id;
+
+  metrics.splice(editingMetricIndex, 1);
+
+  Object.keys(data).forEach(key => {
+    if (key.endsWith(`:${metricId}`)) {
+      delete data[key];
+    }
+  });
+
+  save();
+  closeDeleteConfirmation();
+  closeEditMetricModal();
+  render();
+}
+
+function deleteCurrentMetric() {
+  if (editingMetricIndex === null || editingMetricIndex === undefined) {
+    alert('Eroare: Niciun metric selectat pentru ștergere');
+    return;
+  }
+
+  if (editingMetricIndex < 0 || editingMetricIndex >= metrics.length) {
+    alert('Eroare: Index metric invalid');
+    return;
+  }
+
+  const metricToDelete = metrics[editingMetricIndex];
+  const metricName = metricToDelete.name;
+  const metricId = metricToDelete.id;
+
+  const confirmMessage = `ȘTERGI "${metricName}"?\n\nToate datele pentru acest metric vor fi pierdute permanent.\n\nApasă OK pentru a șterge.`;
+
+  if (confirm(confirmMessage)) {
+    metrics.splice(editingMetricIndex, 1);
+
+    const keysToDelete = [];
+    Object.keys(data).forEach(key => {
+      if (key.endsWith(`:${metricId}`)) {
+        keysToDelete.push(key);
+      }
+    });
+
+    keysToDelete.forEach(key => delete data[key]);
+
+    save();
+    closeEditMetricModal();
+    render();
+  }
+}
+
+function toggleSettings() {
+  document.getElementById('settings-modal').classList.toggle('show');
+  renderMetricsList();
+}
+
+
+
+function renderMetricsList() {
+  const ml = document.getElementById('metrics-list');
+  ml.innerHTML = metrics.map((m, i) => `
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700;margin-bottom:2px">${m.name}</div>
+        <div style="font-size:10px;color:var(--text-dim)">${m.target}</div>
+      </div>
+      <button class="btn" onclick="deleteMetric(${i})" style="padding:6px 10px;border-color:#f03c6e;color:#f03c6e">−</button>
+    </div>
+  `).join('');
+}
+
+function deleteMetric(idx) {
+  if (confirm(`Ștergi "${metrics[idx].name}"?`)) {
+    metrics.splice(idx, 1);
+    save();
+    renderMetricsList();
+    render();
+  }
+}
+
+function addMetric() {
+  editingMetricIndex = null;
+
+  document.getElementById('edit-modal-title').textContent = 'Adaugă Obicei';
+  document.getElementById('edit-name').value = '';
+  document.getElementById('edit-minimum').value = '0';
+  document.getElementById('edit-daily').value = '0';
+
+  selectType('binary');
+
+  document.getElementById('delete-metric-btn').style.display = 'none';
+  document.getElementById('edit-metric-modal').classList.add('show');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ metrics, data, tasks }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sistem-performeri-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function importData() {
+  document.getElementById('import-file').click();
+}
+
+function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!imported.metrics || !imported.data) throw new Error('Invalid');
+      if (confirm('Importi această copie de rezervă? Datele curente vor fi înlocuite.')) {
+        metrics = imported.metrics;
+        data = imported.data;
+        tasks = imported.tasks || {};
+        save();
+        render();
+        alert('✓ Import reușit!');
+      }
+    } catch {
+      alert('❌ Fișier de rezervă invalid');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetAll() {
+  if (confirm('⚠️ Ștergi TOATE datele? Această acțiune nu poate fi anulată.')) {
+    if (confirm('Ești absolut sigur?')) {
+      data = {};
+      tasks = {};
+      save();
+      render();
+      toggleSettings();
+    }
+  }
+}
+
+// ── CLOPOȚEL NOTIFICĂRI ──
+const DEFAULT_NOTIF_SETTINGS = [
+  { id: 'morning', label: 'Dimineață', hour: 8,  minute: 0, enabled: true },
+  { id: 'midday',  label: 'Prânz',     hour: 13, minute: 0, enabled: true },
+  { id: 'evening', label: 'Seară',     hour: 20, minute: 0, enabled: true },
+];
+let notifSettings = JSON.parse(localStorage.getItem('daily-os-notifs') || 'null') || DEFAULT_NOTIF_SETTINGS;
+
+function saveNotifSettings() {
+  localStorage.setItem('daily-os-notifs', JSON.stringify(notifSettings));
+}
+
+// Continut notificari
+const NOTIF_CONTENT = {
+    morning: { title: 'Ziua este a ta 🌅',   body: 'Bifează-ți habitele și pornește ziua bine.' },
+    midday:  { title: 'Tu poți. 🔥',          body: 'You got this.' },
+    evening: { title: 'Mâine e o nouă zi 🌙', body: 'Mai ai timp — bifează somn înainte de 23:00.' },
+  };
+
+// Programeaza notificarile folosind TimestampTrigger (OS-level) cu fallback la setTimeout
+async function sendNotifSettingsToSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.ready;
+  if (!reg) return;
+
+  // Anuleaza notificarile programate existente daca API-ul suporta
+  if ('getNotifications' in reg) {
+    const existing = await reg.getNotifications({ tag: 'scheduled' });
+    existing.forEach(n => n.close());
+  }
+
+  for (const s of notifSettings) {
+    if (!s.enabled) continue;
+    const content = NOTIF_CONTENT[s.id];
+    if (!content) continue;
+
+    // Calculeaza urmatoarea ora tinta
+    const now = new Date();
+    const target = new Date();
+    target.setHours(s.hour, s.minute, 0, 0);
+    if (target <= now) target.setDate(target.getDate() + 1);
+
+    // Incearca TimestampTrigger (Android Chrome 80+) - apare pe lock screen garantat
+    if ('showTrigger' in Notification.prototype || 'TimestampTrigger' in self) {
+      try {
+        await reg.showNotification(content.title, {
+          body: content.body,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: s.id + '-scheduled',
+          vibrate: [200, 100, 200],
+          showTrigger: new TimestampTrigger(target.getTime()),
+          renotify: true,
+        });
+        console.log('✓ Scheduled via TimestampTrigger:', s.id, 'at', target.toLocaleTimeString());
+        continue;
+      } catch(e) {
+        console.log('TimestampTrigger not supported, falling back to setTimeout:', e.message);
+      }
+    }
+
+    // Fallback: setTimeout (mai putin fiabil dar functional cand app-ul e deschis)
+    const delay = target.getTime() - Date.now();
+    setTimeout(async () => {
+      const r = await navigator.serviceWorker.ready;
+      if (r && r.active) {
+        r.active.postMessage({ type: 'SHOW_NOTIF', id: s.id });
+      }
+      // Reprogrameaza pentru maine
+      sendNotifSettingsToSW();
+    }, delay);
+    console.log('⏱ Scheduled via setTimeout:', s.id, 'in', Math.round(delay/60000), 'min');
+  }
+}
+
+function toggleBellDropdown() {
+  const dropdown = document.getElementById('notif-dropdown');
+  const btn = document.getElementById('notif-bell-btn');
+  const isOpen = dropdown.classList.contains('open');
+  if (isOpen) {
+    dropdown.classList.remove('open');
+    btn.classList.remove('active');
+  } else {
+    renderBellDropdown();
+    dropdown.classList.add('open');
+    btn.classList.add('active');
+  }
+}
+
+// Închide dropdown dacă se face click în afara lui
+document.addEventListener('click', function(e) {
+  const wrapper = document.getElementById('notif-bell-wrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    document.getElementById('notif-dropdown').classList.remove('open');
+    document.getElementById('notif-bell-btn').classList.remove('active');
+  }
+});
+
+function renderBellDropdown() {
+  const body = document.getElementById('notif-dropdown-body');
+  if (!body) return;
+
+  const supported = 'Notification' in window;
+  const perm = supported ? Notification.permission : 'denied';
+
+  if (!supported || perm === 'denied') {
+    body.innerHTML = '<div class="notif-blocked-msg">Notificările sunt blocate în browser. Activează-le din setările telefonului.</div>';
+    return;
+  }
+
+  body.innerHTML = notifSettings.map((n, i) => `
+    <div class="notif-row">
+      <span class="notif-row-label">${n.label}</span>
+      ${n.enabled ? `
+      <div class="notif-time-inputs">
+        <input class="notif-time-input" type="number" min="0" max="23" value="${n.hour}"
+          onchange="updateNotifHour(${i}, this.value)" onclick="event.stopPropagation()">
+        <span style="color:var(--text-dim);font-size:12px">:</span>
+        <input class="notif-time-input" type="number" min="0" max="59" value="${String(n.minute).padStart(2,'0')}"
+          onchange="updateNotifMinute(${i}, this.value)" onclick="event.stopPropagation()">
+      </div>` : ''}
+      <button class="notif-toggle ${n.enabled ? 'on' : 'off'}" onclick="toggleNotif(${i}); event.stopPropagation()"></button>
+    </div>
+  `).join('');
+}
+
+function toggleNotif(i) {
+  notifSettings[i].enabled = !notifSettings[i].enabled;
+  saveNotifSettings();
+  sendNotifSettingsToSW();
+  renderBellDropdown();
+}
+
+function updateNotifHour(i, val) {
+  notifSettings[i].hour = Math.min(23, Math.max(0, parseInt(val) || 0));
+  saveNotifSettings();
+  sendNotifSettingsToSW();
+}
+
+function updateNotifMinute(i, val) {
+  notifSettings[i].minute = Math.min(59, Math.max(0, parseInt(val) || 0));
+  saveNotifSettings();
+  sendNotifSettingsToSW();
+}
+
+render();
+
+// Înregistrare Service Worker + Notificări PWA
+if ('serviceWorker' in navigator && window.location.protocol === 'https:' && !window.location.href.includes('claudeusercontent')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(async registration => {
+        console.log('✓ PWA gata - Service Worker înregistrat');
+
+        if ('Notification' in window) {
+          let permission = Notification.permission;
+          if (permission === 'default') {
+            permission = await Notification.requestPermission();
+          }
+          if (permission === 'granted') {
+            const activateSW = (sw) => {
+              if (sw) sendNotifSettingsToSW();
+            };
+            activateSW(registration.active || registration.installing || registration.waiting);
+            navigator.serviceWorker.ready.then(reg => activateSW(reg.active));
+          }
+        }
+      })
+      .catch(err => {
+        console.log('ℹ Service Worker indisponibil (normal în dezvoltare)');
+      });
+  });
+}
+</script>
+</body>
+</html>
